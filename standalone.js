@@ -13,19 +13,27 @@
       if(g){c.gist=g.id;c.user=g.owner.login;put(c);return g.id}if(a.length<100)break}
     var n=await gh('/gists',{method:'POST',body:JSON.stringify({description:'mylib-data',public:false,files:{'mylib.json':{content:'{"docs":{}}'},'plan.json':{content:'{}'}}})});
     c.gist=n.id;c.user=n.owner.login;put(c);return n.id}
-  var docs={},plan=null,cb=null,timer=null,dirty=false,pushing=null;
-  async function pull(){var id=await findOrCreate();var g=await gh('/gists/'+id);var f=g.files['mylib.json'];
-    var txt=f?(f.truncated?await (await fetch(f.raw_url,{cache:'no-store'})).text():f.content):'{}';try{docs=(JSON.parse(txt||'{}').docs)||{}}catch(e){docs={}}
-    var c=get();c.last=new Date().toISOString();put(c);return docs}
-  async function push(){dirty=false;var id=get().gist;if(!id)return;var files={'mylib.json':{content:JSON.stringify({v:1,saved:new Date().toISOString(),docs:docs})}};
+  var docs={},plan=null,cb=null,timer=null,dirty=false,pushing=null,changed={};
+  async function remoteDocs(){var id=await findOrCreate();var g=await gh('/gists/'+id);var f=g.files['mylib.json'];
+    var txt=f?(f.truncated?await (await fetch(f.raw_url,{cache:'no-store'})).text():f.content):'{}';try{return (JSON.parse(txt||'{}').docs)||{}}catch(e){return {}}}
+  async function pull(){var r=await remoteDocs();
+    /* never let an empty sync file wipe a library that is on this device: upload it instead */
+    if(!Object.keys(r).length&&Object.keys(docs).length){Object.keys(docs).forEach(function(k){changed[k]=1});schedule();return null}
+    docs=r;var c=get();c.last=new Date().toISOString();put(c);return docs}
+  async function push(){dirty=false;var id=get().gist;if(!id)return;
+    /* merge: start from what is saved now, apply only what changed here, so a device never overwrites another's books */
+    var keys=Object.keys(changed);changed={};var merged;
+    try{merged=await remoteDocs()}catch(e){keys.forEach(function(k){changed[k]=1});dirty=true;if(window.__syncErr)window.__syncErr(e);return}
+    keys.forEach(function(k){if(k in docs)merged[k]=docs[k];else delete merged[k]});docs=merged;
+    var files={'mylib.json':{content:JSON.stringify({v:1,saved:new Date().toISOString(),docs:docs})}};
     if(plan)files['plan.json']={content:JSON.stringify(plan)};
-    pushing=gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files:files})}).then(function(){var c=get();c.last=new Date().toISOString();put(c);if(window.__syncOk)window.__syncOk()}).catch(function(e){dirty=true;if(window.__syncErr)window.__syncErr(e)}).finally(function(){pushing=null});return pushing}
+    pushing=gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files:files})}).then(function(){var c=get();c.last=new Date().toISOString();put(c);if(window.__syncOk)window.__syncOk()}).catch(function(e){keys.forEach(function(k){changed[k]=1});dirty=true;if(window.__syncErr)window.__syncErr(e)}).finally(function(){pushing=null});return pushing}
   function schedule(){dirty=true;clearTimeout(timer);timer=setTimeout(push,2500)}
   function snap(){var arr=Object.keys(docs).map(function(id){var v=docs[id];return {id:id,data:function(){return JSON.parse(JSON.stringify(v))}}});
     return {metadata:{hasPendingWrites:false,fromCache:false},size:arr.length,docs:arr}}
-  var coll={doc:function(k){return {set:async function(v){docs[k]=JSON.parse(JSON.stringify(v));schedule()},delete:async function(){delete docs[k];schedule()}}},
+  var coll={doc:function(k){return {set:async function(v){docs[k]=JSON.parse(JSON.stringify(v));changed[k]=1;schedule()},delete:async function(){delete docs[k];changed[k]=1;schedule()}}},
     onSnapshot:function(fn,err){cb=fn;if(!get().token){setTimeout(function(){err&&err(new Error('local'))},0);return function(){}}
-      pull().then(function(){fn(snap())}).catch(function(e){err&&err(e)});return function(){}}};
+      pull().then(function(r){fn(snap())}).catch(function(e){err&&err(e)});return function(){}}};
   var nul={doc:function(){return {set:async function(){},delete:async function(){}}}};
   var db={collection:function(p){return p.indexOf('data/users/')===0?coll:nul},
     doc:function(p){return {set:async function(v){if(p==='plan/today'){plan=v;if(get().token&&get().gist)schedule()}}}}};
@@ -61,7 +69,7 @@
   window.claude={use:async function(k){return k==='db'?db:k==='user'?{id:async function(){return 'me'}}:k==='sample'?(aiGet().key?AI:null):null}};
   document.addEventListener('visibilitychange',function(){var c=get();if(!c.token)return;
     if(document.visibilityState==='hidden'&&dirty){clearTimeout(timer);push()}
-    else if(document.visibilityState==='visible'&&cb&&!dirty&&!pushing){pull().then(function(){cb(snap())}).catch(function(){})}});
+    else if(document.visibilityState==='visible'&&cb&&!dirty&&!pushing){pull().then(function(r){if(r)cb(snap())}).catch(function(){})}});
   window.MYLIB_SYNC={get:get,
     connect:async function(token){put({token:token.trim()});try{await gh('/user');await findOrCreate();return get()}catch(e){put({});throw e}},
     disconnect:function(){put({})},
