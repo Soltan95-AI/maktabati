@@ -848,6 +848,8 @@ function rMe(){
    <input type="file" id="csvIn" accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" aria-label="ملف كتبك"><p class="sm" id="impMsg" role="status"></p></div>
   ${window.MYLIB_SYNC?syncCard():''}
   ${window.MYLIB_AI?aiCard():''}
+  <div class="card"><h3>مفتاح Google Books (اختياري)</h3><p class="sm mut" style="margin:6px 0 10px">بحث Google Books المجاني بلا مفتاح يتوقّف كثيرًا لأن حصّته مشتركة بين الجميع. مفتاح مجاني باسمك يجعله يعمل دائمًا: من console.cloud.google.com فعّل «Books API» ثم أنشئ مفتاح API والصقه هنا. يبقى على جهازك.</p>
+   <div class="row nw"><input id="gbKey" type="password" dir="ltr" autocomplete="off" placeholder="${(()=>{try{return localStorage.getItem('mylib.gbkey')?'•••• محفوظ':'AIza…'}catch(e){return 'AIza…'}})()}" aria-label="مفتاح Google Books"><button class="btn p" data-act="gbSave">احفظ</button></div></div>
   <div class="card"><h3>النسخ الاحتياطي</h3><p class="sm mut">تُحفظ التغييرات تلقائيًا. <span id="syncLine">${esc(syncMsg)}</span>.</p>
    <div class="row"><button class="btn" data-act="copyBk">انسخ نسخة احتياطية</button><button class="btn" data-act="showRestore">استعادة</button></div>
    <div id="restoreBox" hidden><textarea id="restoreIn" placeholder="الصق النسخة الاحتياطية هنا" style="margin-top:10px"></textarea><button class="btn p" data-act="restore" style="margin-top:8px">استعادة</button></div></div>
@@ -1032,7 +1034,7 @@ async function snap(file){
   }catch(e){out.innerHTML=`<p class="sm mut">${e.code==='not_granted'?'لم يُسمح لـClaude في هذا التطبيق.':e.code==='images_unavailable'?'قراءة الصور غير متاحة هنا.':'تعذّرت قراءة الصورة الآن.'} أدخل الكتاب يدويًا.</p>`;$('#manual').open=true;if(isbn)$('#nIsbn').value=isbn}
 }
 function openAdd(q=''){
-  openSheet(`<h2>أضف كتابًا</h2><p class="sm mut" style="margin:4px 0 10px">نبحث في مكتبتك أولًا، ثم في Google Books وOpen Library، أو أدخله بنفسك.</p>
+  openSheet(`<h2>أضف كتابًا</h2><p class="sm mut" style="margin:4px 0 10px">نبحث في مكتبتك أولًا، ثم في Google Books و Open Library، أو أدخله بنفسك.</p>
   <label class="btn a" style="width:100%;cursor:pointer;margin-bottom:10px">صوّر الكتاب: الغلاف أو الباركود<input type="file" accept="image/*" capture="environment" data-act="snap" hidden></label><div id="snapOut"></div>
   <div class="row nw"><input id="addQ" type="search" placeholder="العنوان أو المؤلف أو ISBN" value="${esc(q)}" dir="auto"><button class="btn p" data-act="findBook">ابحث</button></div>
   <div id="addMine"></div><div id="addFound"></div>
@@ -1063,7 +1065,7 @@ function rTarjim(){const pend=books.filter(b=>b.s!=='r'&&!ARAB.test(b.t)).sort((
 const gbItem=v=>{const i=v.volumeInfo||{},ids=i.industryIdentifiers||[],isb=(ids.find(x=>x.type==='ISBN_13')||ids.find(x=>x.type==='ISBN_10')||{}).identifier||'';
   return {title:[i.title,i.subtitle].filter(Boolean).join(': '),author:(i.authors||[]).join('، '),year:parseInt(i.publishedDate)||null,pages:i.pageCount||null,publisher:i.publisher||'',isbn:isb,cvu:((i.imageLinks||{}).thumbnail||'').replace(/^http:/,'https:').replace('&edge=curl',''),lang:i.language||'',src:'Google Books'}};
 async function srcGoogle(q){const isb=q.replace(/[^0-9Xx]/g,'');const qq=isb.length>=10&&isb.length===q.replace(/[\s-]/g,'').length?'isbn:'+isb:q;
-  const r=await fetch('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(qq)+'&maxResults=8&printType=books');if(!r.ok)throw 0;return ((await r.json()).items||[]).map(gbItem)}
+  let gk='';try{gk=localStorage.getItem('mylib.gbkey')||''}catch(e){}const r=await fetch('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(qq)+'&maxResults=8&printType=books'+(gk?'&key='+encodeURIComponent(gk):''));if(!r.ok)throw 0;return ((await r.json()).items||[]).map(gbItem)}
 async function srcOpenLib(q){const isb=q.replace(/[^0-9Xx]/g,'');const p=isb.length>=10&&isb.length===q.replace(/[\s-]/g,'').length?'isbn='+isb:'q='+encodeURIComponent(q);
   const r=await fetch('https://openlibrary.org/search.json?'+p+'&limit=6&fields=title,author_name,first_publish_year,number_of_pages_median,isbn,publisher,cover_i,language');if(!r.ok)throw 0;
   return ((await r.json()).docs||[]).map(d=>({title:d.title,author:(d.author_name||[]).join('، '),year:d.first_publish_year||null,pages:d.number_of_pages_median||null,publisher:(d.publisher||[])[0]||'',isbn:(d.isbn||[]).find(x=>x.length===13)||(d.isbn||[])[0]||'',cvu:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`:'',src:'Open Library'}))}
@@ -1076,7 +1078,7 @@ async function searchBooks(q){const out=[],seen=new Set();const add=a=>{for(cons
   if(out.length<2){try{add(await srcArchive(q))}catch(e){}}return out.slice(0,10)}
 function foundHTML(list,label){return list.map((f,i)=>`<div class="fres">${f.cvu?`<img src="${esc(f.cvu)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'cov ph'}))">`:'<span class="cov ph"></span>'}<div><h3 dir="auto" style="font-size:15px">${esc(f.title)}</h3><p class="sm mut" dir="auto" style="margin:2px 0 0">${esc(f.author||'')}${f.year?' · '+esc(f.year):''}${f.pages?' · '+esc(f.pages)+' صفحة':''}${f.publisher?' · '+esc(f.publisher):''}</p><span class="src">${esc(f.src||label||'')}</span><br><button class="btn s p" data-act="addFound" data-i="${i}" style="margin-top:6px">أضف هذا</button></div></div>`).join('')}
 async function findBook(){
-  const q=($('#addQ').value||'').trim(),el=$('#addFound');if(!q)return;el.innerHTML='<p class="sm mut">نبحث في Google Books وOpen Library…</p>';
+  const q=($('#addQ').value||'').trim(),el=$('#addFound');if(!q)return;el.innerHTML='<p class="sm mut">نبحث في Google Books و Open Library…</p>';
   const tj=`<button class="btn s" data-act="tjFromAdd" style="margin-top:12px">هل تُرجم؟ ابحث عن «${esc(q.slice(0,40))}» في المرصد العربي للترجمة</button>`;
   try{found=await searchBooks(q)}catch(e){found=[]}
   if(found.length){el.innerHTML=`<p class="sm" style="margin:12px 0 0;font-weight:600">وجدنا ${books_(found.length)}</p>`+foundHTML(found)+tj+(AI?`<button class="btn s" data-act="findAI" style="margin:12px 8px 0 0">لم تجده؟ اسأل Claude</button>`:'');return}
@@ -1160,6 +1162,7 @@ document.addEventListener('click',e=>{
     case'addFound':{const f=found[+t.dataset.i];if(!f)break;const rec={t:String(f.title),a:String(f.author||f.author_en||'غير معروف'),...(f.author_en&&f.author_en!==f.author?{ae:String(f.author_en)}:{}),...(+f.pages?{p:+f.pages}:{}),...(+f.year?{y:+f.year}:{}),...(f.publisher?{pub:String(f.publisher)}:{}),...(f.isbn?{isbn:String(f.isbn).replace(/[^0-9Xx]/g,'')}:{}),...(f.cvu?{cvu:String(f.cvu)}:{})};
       if(ARAB.test(rec.t)&&rec.a&&!ARAB.test(rec.a))arAuthor(rec.a.split('،')[0]).then(ar=>{if(ar){rec.ae=rec.a;rec.a=ar}addRecord(rec)});else addRecord(rec);break}
     case'findAI':findAI();break;
+    case'gbSave':{const v=($('#gbKey').value||'').trim();try{v?localStorage.setItem('mylib.gbkey',v):localStorage.removeItem('mylib.gbkey')}catch(e){}toast(v?'حُفظ المفتاح':'حُذف المفتاح');rMe();break}
     case'tjFromAdd':openTarjim(($('#addQ').value||'').trim(),'');break;
     case'tjGo':{TJ.q=($('#tjQ').value||'').trim();TJ.f=$('#tjF').value;rTarjim();break}
     case'tjBook':{const b=byId.get(t.dataset.id);if(b){TJ.q=b.t.split(':')[0].trim();TJ.f='title';rTarjim()}break}
