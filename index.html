@@ -495,13 +495,40 @@ function openYear(y){const ys=readYears(),hit=ys.find(x=>x[0]===y),a=hit?hit[1]:
   ${[...months].sort((x,z)=>z[0]-x[0]).map(([m,bs])=>`<div class="sec" style="margin:18px 0 8px"><h3>${m?MONTHS[m-1]:'بلا شهر'}</h3><span class="sm mut">${books_(bs.length)}</span></div>
    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(92px,1fr))">${bs.map(b=>`<div class="gi" data-id="${esc(b.id)}" data-act="open">${cover(b)}<h3 dir="auto">${esc(b.t)}</h3><p>${stars(b.r)||'<span class="mut">بلا تقييم</span>'}</p></div>`).join('')}</div>`).join('')||'<div class="empty">لا كتب مسجّلة في هذا العام.</div>'}
   <div class="row" style="margin-top:16px"><button class="btn" data-act="shareYear" data-y="${y}">شارك كتب ${y}</button><button class="btn p" data-act="close" style="margin-inline-start:auto">تم</button></div>`,'year')}
-function syncCard(){const S=MYLIB_SYNC.get();
-  if(S.token&&S.gist)return `<div class="card"><h3>المزامنة بين أجهزتك</h3><p class="sm" style="margin:6px 0 10px">مربوط بحساب GitHub <b dir="ltr">${esc(S.user||'')}</b>${S.last?` · آخر مزامنة ${fmtD(S.last.slice(0,10))} ${S.last.slice(11,16)} (غرينتش)`:''}. افتح التطبيق على جهاز آخر واربطه بالمفتاح نفسه فتظهر بياناتك هناك.</p>
-   <div class="row"><button class="btn" data-act="syncNow">زامن الآن</button><button class="btn" data-act="copyPlan">انسخ رابط الخطة اليومية</button><button class="btn s" data-act="syncOff" style="margin-inline-start:auto">افصل</button></div>
-   <p class="sm mut" style="margin:8px 0 0">رابط الخطة اليومية تقرؤه تذكيرات الصباح والمساء. أرسله إلى Claude مرة واحدة ليربطها به.</p></div>`;
-  return `<div class="card"><h3>المزامنة بين أجهزتك</h3><p class="sm mut" style="margin:6px 0 8px">بياناتك محفوظة على هذا الجهاز. لتتزامن بين جوالك وحاسبك، ولتصلك التذكيرات، اربط التطبيق بحسابك في GitHub بمفتاح يبقى على جهازك وحده:</p>
-   <ol class="sm" style="margin:0 0 10px;padding-inline-start:20px;line-height:1.9"><li>افتح <span dir="ltr">github.com/settings/tokens</span> ← <span dir="ltr">Generate new token (classic)</span></li><li>اختر صلاحية <b dir="ltr">gist</b> وحدها، والمدة <span dir="ltr">No expiration</span></li><li>انسخ المفتاح والصقه هنا</li></ol>
-   <div class="row nw"><input id="ghTok" type="password" dir="ltr" placeholder="ghp_…" autocomplete="off" aria-label="مفتاح GitHub"><button class="btn p" data-act="syncConnect">اربط</button></div></div>`}
+function syncCard(){const S=MYLIB_SYNC.get(),P=MYLIB_SYNC.state();
+  if(!(S.token&&S.gist))return `<div class="card"><h3>المزامنة بين أجهزتك</h3><p class="sm mut" style="margin:6px 0 8px">بياناتك محفوظة على هذا الجهاز. لتتزامن بين جوالك وحاسبك، اربط التطبيق بحسابك في GitHub بمفتاح يبقى على جهازك وحده. وبعد الربط يمكنك <b>حماية مكتبتك بكلمة سر</b> لا يعرفها أحد غيرك.</p>
+   <ol class="sm" style="margin:0 0 10px;padding-inline-start:20px;line-height:1.9"><li>افتح <span dir="ltr">github.com/settings/tokens</span> ← <span dir="ltr">Generate new token (classic)</span></li><li>اختر صلاحية <b dir="ltr">gist</b> وحدها، والمدة <span dir="ltr">No expiration</span></li><li>انسخ المفتاح، واحفظه في ملاحظاتك أو مدير كلمات السر (لا يظهر مرة أخرى)، ثم الصقه هنا</li></ol>
+   <div class="row nw"><input id="ghTok" type="password" dir="ltr" placeholder="ghp_…" autocomplete="off" aria-label="مفتاح GitHub"><button class="btn p" data-act="syncConnect">اربط</button></div></div>`;
+  if(P.locked)return `<div class="card"><h3>🔒 مكتبتك المتزامنة محمية بكلمة سر</h3><p class="sm mut" style="margin:6px 0 10px">اكتب كلمة السر مرة واحدة لتظهر مكتبتك على هذا الجهاز.</p>
+   <div class="row nw"><input id="pwIn" type="password" autocomplete="current-password" placeholder="كلمة السر" aria-label="كلمة السر"><button class="btn p" data-act="pwUnlock">افتح</button></div>
+   <details style="margin-top:12px"><summary class="sm" style="cursor:pointer;font-weight:600">نسيت كلمة السر؟</summary>
+    <p class="sm mut" style="margin:8px 0">اكتب رمز الاسترداد الذي حفظته عند وضع كلمة السر، واختر كلمة سر جديدة.</p>
+    <input id="rcIn" dir="ltr" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" aria-label="رمز الاسترداد" style="margin-bottom:8px"><input id="npw1" type="password" autocomplete="new-password" placeholder="كلمة السر الجديدة" style="margin-bottom:8px"><input id="npw2" type="password" autocomplete="new-password" placeholder="أعد كتابتها">
+    <button class="btn p" data-act="pwRecover" style="margin-top:8px">استرجع بالرمز</button>
+    ${books.length?`<p class="sm" style="margin:14px 0 6px"><b>فقدت الرمز أيضًا؟</b> هذا الجهاز فيه ${books_(books.length)}. يمكنك قفلها بكلمة سر جديدة ورفعها مكان النسخة المتزامنة. ما غيّرته على أجهزتك الأخرى ولم يصل هنا سيضيع.</p><button class="btn s" data-act="pwReset">ابدأ من جديد بنسخة هذا الجهاز</button>`:`<p class="sm mut" style="margin:14px 0 0">بلا كلمة السر ولا رمز الاسترداد لا سبيل إلى فتح النسخة المتزامنة، إلا من جهاز ما زالت مكتبتك عليه.</p>`}</details></div>`;
+  return `<div class="card"><h3>المزامنة بين أجهزتك</h3><p class="sm" style="margin:6px 0 10px">مربوط بحساب GitHub <b dir="ltr">${esc(S.user||'')}</b>${S.last?` · آخر مزامنة ${fmtD(S.last.slice(0,10))} ${S.last.slice(11,16)} (غرينتش)`:''}. افتح التطبيق على جهاز آخر واربطه بالمفتاح نفسه فتظهر بياناتك هناك.</p>
+   <div class="row"><button class="btn" data-act="syncNow">زامن الآن</button><button class="btn s" data-act="syncOff" style="margin-inline-start:auto">افصل</button></div>
+   <div class="where" style="margin-top:14px">${P.protected?`<b>🔒 مكتبتك محمية بكلمة سر</b><p class="sm mut" style="margin:4px 0 10px">ملف المزامنة مشفّر على جهازك قبل رفعه، فلا يقرؤه أحد غيرك، ولا GitHub نفسه.</p>
+     <label class="sm row nw" style="gap:8px;margin-bottom:10px"><input type="checkbox" id="planOpen" ${S.planOpen?'checked':''} style="width:auto;min-height:0"> أبقِ «خطة اليوم» (الكتب الجارية والصفحات فقط) مقروءة لتعمل التذكيرات</label>
+     ${S.planOpen?`<button class="btn s" data-act="copyPlan" style="margin-bottom:8px">انسخ رابط الخطة اليومية</button>`:''}
+     <div class="row"><button class="btn s" data-act="pwChange">غيّر كلمة السر</button><button class="btn s" data-act="pwOff">أوقف الحماية</button></div>`
+    :`<b>احمِ مكتبتك بكلمة سر</b><p class="sm mut" style="margin:4px 0 10px">يُشفَّر ملف المزامنة على جهازك قبل رفعه، فلا يقرؤه من يصل إلى رابطه أو إلى حسابك. ستحتاج كلمة السر مرة واحدة على كل جهاز جديد. <b>احفظها في مكان آمن</b>: إن نسيتها فلن يفتح الملف إلا رمز الاسترداد الذي ستحصل عليه الآن.</p>
+     <input id="pw1" type="password" autocomplete="new-password" placeholder="كلمة السر (8 أحرف على الأقل)" style="margin-bottom:8px"><input id="pw2" type="password" autocomplete="new-password" placeholder="أعد كتابتها">
+     <button class="btn p" data-act="pwOn" style="margin-top:10px">احمِ مكتبتي</button>
+     <p class="sm mut" style="margin:10px 0 0">تبقى «خطة اليوم» مقروءة لتعمل التذكيرات: <button class="btn s" data-act="copyPlan">انسخ رابطها</button></p>`}</div></div>`}
+function askProtect(){let f=null;try{f=sessionStorage.getItem('mylib.askpw');sessionStorage.removeItem('mylib.askpw')}catch(e){}if(!f||!window.MYLIB_SYNC)return;const P=MYLIB_SYNC.state();if(P.protected||P.locked)return;
+  openSheet(`<h2>خطوة أخيرة: احمِ مكتبتك</h2><p style="margin:6px 0 10px">رُبطت المزامنة. ضع كلمة سر لتُشفَّر مكتبتك قبل رفعها، فلا يقرؤها أحد غيرك. <b>مستحسن، وتستغرق ثواني.</b></p>
+  <ul class="sm" style="margin:0 0 12px;padding-inline-start:18px;line-height:1.9"><li>تكتبها مرة واحدة على كل جهاز جديد.</li><li>احفظها في الملاحظات أو مدير كلمات السر.</li><li>ستحصل بعدها على رمز استرداد إن نسيتها.</li></ul>
+  <input id="apw1" type="password" autocomplete="new-password" placeholder="كلمة السر (8 أحرف على الأقل)" style="margin-bottom:8px"><input id="apw2" type="password" autocomplete="new-password" placeholder="أعد كتابتها">
+  <button class="btn p" data-act="pwOn" data-p="#apw1,#apw2" style="margin-top:12px;width:100%">احمِ مكتبتي</button><button class="btn s" data-act="close" style="margin-top:8px;width:100%">لاحقًا</button>
+  <p class="sm mut" style="margin:10px 0 0">يمكنك فعلها في أي وقت من «أنا» ← المزامنة.</p>`,'askpw')}
+function showRC(rc){openSheet(`<h2>احفظ رمز الاسترداد</h2><p class="sm" style="margin:6px 0 12px">إن نسيت كلمة السر فهذا الرمز وحده يعيدك إلى مكتبتك المتزامنة. لا نحتفظ بنسخة منه، ولن يظهر مرة أخرى.</p>
+  <div class="where" style="text-align:center"><b dir="ltr" style="font-size:22px;letter-spacing:2px;font-variant-numeric:tabular-nums">${esc(rc)}</b></div>
+  <div class="row"><button class="btn" data-act="rcCopy" data-rc="${esc(rc)}">انسخ الرمز</button></div>
+  <label class="sm row nw" style="gap:8px;margin:14px 0"><input type="checkbox" id="rcOk" style="width:auto;min-height:0"> حفظت كلمة السر ورمز الاسترداد في مكان آمن (الملاحظات، أو مدير كلمات السر، أو ورقة)</label>
+  <button class="btn p" data-act="rcDone" id="rcDoneBtn" disabled style="width:100%">تم</button>`,'rc')}
+const allSyncDocs=()=>{const o={settings:JSON.parse(JSON.stringify(settings)),log:JSON.parse(JSON.stringify(logd))};Object.keys(edits).forEach(k=>o['b_'+k]=edits[k]);Object.keys(projects).forEach(k=>o['p_'+k]=projects[k]);return o};
+function pwPair(a,b){const x=$(a).value,y=$(b).value;if(x.length<8){toast('كلمة السر 8 أحرف على الأقل');return null}if(x!==y){toast('كلمتا السر غير متطابقتين');return null}return x}
 window.__syncErr=e=>setSync(e&&e.status===401?'انتهت صلاحية مفتاح GitHub، اربطه من جديد من «أنا»':'تعذّرت المزامنة الآن، والتغييرات محفوظة على هذا الجهاز');window.__syncOk=()=>setSync('متزامن بين أجهزتك');
 function timeCard(){const wk=lastDays(7,logd.min),pg=lastDays(7,logd.days),tm=wk.reduce((s,x)=>s+x[1],0),tp=pg.reduce((s,x)=>s+x[1],0),mx=Math.max(15,...wk.map(x=>x[1]));
   const D=['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
@@ -1217,10 +1244,18 @@ document.addEventListener('click',e=>{
     case'aiSum':aiSummary();break;
     case'talk':openTalk(sheetId);break;
     case'mapGo':mapImport();break;
+    case'pwOn':{const [p1,p2]=(t.dataset.p||'#pw1,#pw2').split(',');const pw=pwPair(p1,p2);if(!pw)break;t.disabled=true;t.textContent='يشفّر ويرفع…';MYLIB_SYNC.enable(pw).then(rc=>{showRC(rc)}).catch(()=>{t.disabled=false;t.textContent='احمِ مكتبتي';toast('تعذّرت الحماية الآن، حاول مرة أخرى')});break}
+    case'pwUnlock':{const pw=$('#pwIn').value;if(!pw)break;t.disabled=true;MYLIB_SYNC.unlock(pw).then(()=>{toast('فُتحت. يُعاد فتح التطبيق…');setTimeout(()=>location.reload(),700)}).catch(e=>{t.disabled=false;toast(e.code==='bad_password'?'كلمة السر غير صحيحة':'تعذّر الفتح الآن')});break}
+    case'pwRecover':{const rc=$('#rcIn').value,pw=pwPair('#npw1','#npw2');if(!pw)break;t.disabled=true;MYLIB_SYNC.recover(rc,pw).then(()=>{toast('استُرجعت ووُضعت كلمة السر الجديدة');setTimeout(()=>location.reload(),900)}).catch(e=>{t.disabled=false;toast(e.code==='bad_code'?'رمز الاسترداد غير صحيح':'تعذّر الاسترجاع الآن')});break}
+    case'pwReset':{const pw=prompt('كلمة سر جديدة (8 أحرف على الأقل):');if(!pw||pw.length<8){if(pw!==null)toast('كلمة السر قصيرة');break}if(prompt('أعد كتابتها:')!==pw){toast('كلمتا السر غير متطابقتين');break}MYLIB_SYNC.resetFromDevice(pw,allSyncDocs()).then(rc=>showRC(rc)).catch(()=>toast('تعذّر ذلك الآن'));break}
+    case'pwChange':{const pw=prompt('كلمة السر الجديدة (8 أحرف على الأقل):');if(!pw||pw.length<8){if(pw!==null)toast('كلمة السر قصيرة');break}if(prompt('أعد كتابتها:')!==pw){toast('كلمتا السر غير متطابقتين');break}MYLIB_SYNC.changePassword(pw).then(()=>toast('غُيّرت كلمة السر. رمز الاسترداد القديم ما زال صالحًا')).catch(()=>toast('تعذّر التغيير الآن'));break}
+    case'pwOff':{if(!confirm('إيقاف الحماية يرفع مكتبتك غير مشفّرة. متأكد؟'))break;MYLIB_SYNC.disable().then(()=>{toast('أُوقفت الحماية');rMe()}).catch(()=>toast('تعذّر ذلك الآن'));break}
+    case'rcCopy':navigator.clipboard.writeText(t.dataset.rc).then(()=>toast('نُسخ الرمز'),()=>toast('انسخه يدويًا'));break;
+    case'rcDone':closeSheet();break;
     case'aiSave':{const c=MYLIB_AI.get(),v={prov:$('#aiProv').value,key:($('#aiKey').value||'').trim()||c.key||'',model:$('#aiModel').value.trim(),url:$('#aiUrl').value.trim(),name:$('#aiName').value.trim()};if(!v.key){toast('الصق المفتاح أولًا');break}if(v.prov==='custom'&&!v.url){toast('اكتب عنوان الخدمة');break}
       t.disabled=true;t.textContent='يجرّب…';MYLIB_AI.test(v).then(()=>{MYLIB_AI.save(v);toast('رُبط المساعد. يُعاد فتح التطبيق…');setTimeout(()=>location.reload(),900)}).catch(e=>{t.disabled=false;t.textContent='جرّب واحفظ';toast(e.code==='bad_key'?'المفتاح غير صحيح':e.code==='rate_limited'?'الخدمة مشغولة أو نفد رصيدك':'تعذّر الاتصال. تأكّد من النموذج والعنوان')});break}
     case'aiOff':MYLIB_AI.save(null);toast('فُصل المساعد');setTimeout(()=>location.reload(),900);break;
-    case'syncConnect':{const v=($('#ghTok').value||'').trim();if(!v){toast('الصق المفتاح أولًا');break}t.disabled=true;t.textContent='يربط…';MYLIB_SYNC.connect(v).then(()=>{toast('رُبط. يُعاد فتح التطبيق…');setTimeout(()=>location.reload(),900)}).catch(e=>{t.disabled=false;t.textContent='اربط';toast(e&&e.status===401?'المفتاح غير صحيح':'تعذّر الربط، تأكّد من صلاحية gist والإنترنت')});break}
+    case'syncConnect':{const v=($('#ghTok').value||'').trim();if(!v){toast('الصق المفتاح أولًا');break}t.disabled=true;t.textContent='يربط…';MYLIB_SYNC.connect(v).then(()=>{try{sessionStorage.setItem('mylib.askpw','1')}catch(e){}toast('رُبط. يُعاد فتح التطبيق…');setTimeout(()=>location.reload(),900)}).catch(e=>{t.disabled=false;t.textContent='اربط';toast(e&&e.status===401?'المفتاح غير صحيح':'تعذّر الربط، تأكّد من صلاحية gist والإنترنت')});break}
     case'syncNow':location.reload();break;
     case'syncOff':MYLIB_SYNC.disconnect();toast('فُصلت المزامنة، وبياناتك باقية على هذا الجهاز');setTimeout(()=>location.reload(),900);break;
     case'copyPlan':navigator.clipboard.writeText(MYLIB_SYNC.planUrl()).then(()=>toast('نُسخ الرابط'),()=>toast(MYLIB_SYNC.planUrl()));break;
@@ -1310,6 +1345,8 @@ document.addEventListener('change',e=>{
   else if(t.id==='dailyIn'){settings.daily=Math.max(1,parseInt(t.value)||25);setSettings();planDoc();toast('حُفظت الوتيرة')}
   else if(t.id==='cmIn'){settings.shelfCm=Math.max(20,parseInt(t.value)||80);setSettings();toast('حُفظ')}
   else if((t.id==='csvIn'||t.id==='wcIn')&&t.files[0]){importSheet(t.files[0]);t.value=''}
+  else if(t.id==='rcOk'){const b=$('#rcDoneBtn');if(b)b.disabled=!t.checked}
+  else if(t.id==='planOpen'){MYLIB_SYNC.setPlanOpen(t.checked);rMe()}
   else if(t.dataset.act==='snap'&&t.files[0]){const f=t.files[0];t.value='';snap(f)}
   else if(t.dataset.act==='langSel'){setBook(sheetId,{lang:t.value});openBook(sheetId,1)}
   else if(t.dataset.act==='cover'&&t.files[0]){const id=sheetId,f=t.files[0];createImageBitmap(f).then(bm=>{const W=220,H=Math.round(bm.height*W/bm.width),c=document.createElement('canvas');c.width=W;c.height=Math.min(H,420);c.getContext('2d').drawImage(bm,0,0,W,H);setBook(id,{cv:c.toDataURL('image/jpeg',0.72)});openBook(id,1);toast('حُفظ الغلاف')}).catch(()=>toast('تعذّرت قراءة الصورة'))}
@@ -1331,7 +1368,8 @@ function welcomeHTML(){return `<div class="welcome"><h2>أهلًا بك في م�
    <button class="opt" data-act="addBook"><i>＋</i><span><b>أضف كتبك بيدك</b><br><span class="sm mut">اكتب العنوان والمؤلف، أو امسح الباركود الذي على ظهر الكتاب</span></span></button>
    <a class="opt" href="#me" style="text-decoration:none"><i>↺</i><span><b>عندي نسخة احتياطية</b><br><span class="sm mut">من «أنا» ← النسخ الاحتياطي ← استعادة، أو اربط المزامنة إن كنت تستعمله على جهاز آخر</span></span></a></div>
   <p class="sm mut" id="impMsg" role="status" style="margin:12px 0 0"></p>
-  <p class="sm mut" style="margin:14px 0 0">من Goodreads: افتح goodreads.com في المتصفح ← My Books ← Import and export ← Export Library، ثم اختر الملف هنا. وتبقى بياناتك على جهازك.</p></div>`}
+  <p class="sm mut" style="margin:14px 0 0">من Goodreads: افتح goodreads.com في المتصفح ← My Books ← Import and export ← Export Library، ثم اختر الملف هنا. وتبقى بياناتك على جهازك.</p>
+  <p class="sm mut" style="margin:8px 0 0">🔒 إن فعّلت المزامنة بين أجهزتك من «أنا» يمكنك حماية مكتبتك بكلمة سر لا يعرفها أحد غيرك. احفظها في مكان آمن.</p></div>`}
 async function readSheet(file){const nm=(file.name||'').toLowerCase();
   if(/\.xlsx?$/.test(nm)){if(!window.XLSX)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
     const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
@@ -1408,7 +1446,7 @@ window.addEventListener('hashchange',route);
 loadLocal();
 const coverBank=fetch('covers.json').then(r=>r.ok?r.json():{}).then(c=>{COVERS=c||{}}).catch(()=>{});
 fetch('books.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(async a=>{
-  await coverBank;await unlockMine();base=a.map(b=>({...b,id:String(b.id)}));rebuild();loaded=true;await seedLists();route();const sp=$('#splash');const wait=Math.max(0,3200-(performance.now()-T0));setTimeout(()=>sp&&sp.classList.add('hide'),wait);
+  await coverBank;await unlockMine();base=a.map(b=>({...b,id:String(b.id)}));rebuild();loaded=true;setTimeout(askProtect,1800);await seedLists();route();const sp=$('#splash');const wait=Math.max(0,3200-(performance.now()-T0));setTimeout(()=>sp&&sp.classList.add('hide'),wait);
   const e=new Set(settings.earned||[]);settings.earned=[...e,...BADGES.filter(b=>!e.has(b[0])&&b[3]()).map(b=>b[0])];badgeReady=true;render();planDoc();
 }).catch(()=>{$('#hsub').textContent='تعذّر فتح ملف المكتبة، أعد التحميل.'});
 
@@ -1434,7 +1472,7 @@ fetch('books.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(async a=>{
       if(st)settings={...settings,...JSON.parse(JSON.stringify(st))};if(st&&!(st.goals||{})[YEAR]){normGoals();setTimeout(()=>persist('settings'),0)}settings.rooms=settings.rooms||[];settings.earned=settings.earned||[];settings.lists=settings.lists||[];settings.seeded=settings.seeded||[];if(st)seedLists();
       mode='db';setSync('متزامن بين أجهزتك');saveLocal();rebuild();
       const a=document.activeElement;if(!$('#ov').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;render();
-    },()=>{clearTimeout(timer);mode='local';setSync('محفوظ على هذا الجهاز فقط')});
+    },e=>{clearTimeout(timer);mode='local';setSync(e&&e.code==='locked'?'مكتبتك المتزامنة محمية بكلمة سر: افتحها من «أنا»':'محفوظ على هذا الجهاز فقط');if(e&&e.code==='locked'&&loaded)render()});
   }catch(e){}
 })();
 }

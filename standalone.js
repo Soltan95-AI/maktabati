@@ -14,8 +14,34 @@
     var n=await gh('/gists',{method:'POST',body:JSON.stringify({description:'mylib-data',public:false,files:{'mylib.json':{content:'{"docs":{}}'},'plan.json':{content:'{}'}}})});
     c.gist=n.id;c.user=n.owner.login;put(c);return n.id}
   var docs={},plan=null,cb=null,timer=null,dirty=false,pushing=null,changed={};
-  async function remoteDocs(){var id=await findOrCreate();var g=await gh('/gists/'+id);var f=g.files['mylib.json'];
-    var txt=f?(f.truncated?await (await fetch(f.raw_url,{cache:'no-store'})).text():f.content):'{}';try{return (JSON.parse(txt||'{}').docs)||{}}catch(e){return {}}}
+  /* ---- password protection: the library is encrypted on this device before upload (AES-GCM, key wrapped by password and by a recovery code) ---- */
+  var KK='mylib.k',remoteProt=false,keysDoc=null,extraFiles=null;
+  var enc=new TextEncoder(),dec=new TextDecoder();
+  function b64e(u){var s='';u=new Uint8Array(u);for(var i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+  function b64d(t){var s=atob(t),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+  function rnd(n){return crypto.getRandomValues(new Uint8Array(n))}
+  function localKey(){try{var v=localStorage.getItem(KK);return v?b64d(v):null}catch(e){return null}}
+  function setLocalKey(k){try{k?localStorage.setItem(KK,b64e(k)):localStorage.removeItem(KK)}catch(e){}}
+  async function aes(raw){return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])}
+  async function derive(secret,salt,iter){var base=await crypto.subtle.importKey('raw',enc.encode(secret),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+  async function seal(key,bytes){var iv=rnd(12);var ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,bytes);var o=new Uint8Array(12+ct.byteLength);o.set(iv);o.set(new Uint8Array(ct),12);return b64e(o)}
+  async function open_(key,t){var u=b64d(t);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12)))}
+  async function gz(bytes,how){return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(how?new CompressionStream('gzip'):new DecompressionStream('gzip'))).arrayBuffer())}
+  async function encDocs(d,k){return seal(await aes(k),await gz(enc.encode(JSON.stringify(d)),1))}
+  async function decDocs(t,k){return JSON.parse(dec.decode(await gz(await open_(await aes(k),t),0)))}
+  var normRC=function(c){return String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'')};
+  function newRC(){var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',u=rnd(20),o='';for(var i=0;i<20;i++){o+=A[u[i]%A.length];if(i%4===3&&i<19)o+='-'}return o}
+  async function wrapKeys(k,pw,rc){var it=310000,s1=rnd(16),doc={v:1,iter:it,s1:b64e(s1),wp:await seal(await derive(pw,s1,it),k)};
+    if(rc){var s2=rnd(16);doc.s2=b64e(s2);doc.wr=await seal(await derive(normRC(rc),s2,it),k)}else if(keysDoc&&keysDoc.wr){doc.s2=keysDoc.s2;doc.wr=keysDoc.wr}return doc}
+  function err2(code){var e=new Error(code);e.code=code;return e}
+  async function remoteDocs(){var id=await findOrCreate();var g=await gh('/gists/'+id);var f=g.files['mylib.json'],kf=g.files['keys.json'];
+    var rd=async function(x){return x?(x.truncated?await (await fetch(x.raw_url,{cache:'no-store'})).text():x.content):''};
+    try{keysDoc=JSON.parse(await rd(kf)||'null');if(keysDoc&&!keysDoc.wp)keysDoc=null}catch(e){keysDoc=null}
+    var o;try{o=JSON.parse(await rd(f)||'{}')}catch(e){o={}}
+    remoteProt=!!o.enc;if(!o.enc)return o.docs||{};
+    var k=localKey();if(!k)throw err2('locked');
+    try{return await decDocs(o.enc,k)}catch(e){setLocalKey(null);throw err2('locked')}}
   async function pull(){var r=await remoteDocs();
     /* never let an empty sync file wipe a library that is on this device: upload it instead */
     if(!Object.keys(r).length&&Object.keys(docs).length){Object.keys(docs).forEach(function(k){changed[k]=1});schedule();return null}
@@ -25,8 +51,9 @@
     var keys=Object.keys(changed);changed={};var merged;
     try{merged=await remoteDocs()}catch(e){keys.forEach(function(k){changed[k]=1});dirty=true;if(window.__syncErr)window.__syncErr(e);return}
     keys.forEach(function(k){if(k in docs)merged[k]=docs[k];else delete merged[k]});docs=merged;
-    var files={'mylib.json':{content:JSON.stringify({v:1,saved:new Date().toISOString(),docs:docs})}};
-    if(plan)files['plan.json']={content:JSON.stringify(plan)};
+    var k=localKey(),files={'mylib.json':{content:JSON.stringify(k?{v:2,saved:new Date().toISOString(),enc:await encDocs(docs,k)}:{v:1,saved:new Date().toISOString(),docs:docs})}};
+    if(extraFiles){Object.assign(files,extraFiles);extraFiles=null}
+    if(plan)files['plan.json']={content:JSON.stringify(k&&!get().planOpen?{date:plan.date,locked:true}:plan)};
     pushing=gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files:files})}).then(function(){var c=get();c.last=new Date().toISOString();put(c);if(window.__syncOk)window.__syncOk()}).catch(function(e){keys.forEach(function(k){changed[k]=1});dirty=true;if(window.__syncErr)window.__syncErr(e)}).finally(function(){pushing=null});return pushing}
   function schedule(){dirty=true;clearTimeout(timer);timer=setTimeout(push,2500)}
   function snap(){var arr=Object.keys(docs).map(function(id){var v=docs[id];return {id:id,data:function(){return JSON.parse(JSON.stringify(v))}}});
@@ -72,7 +99,19 @@
     else if(document.visibilityState==='visible'&&cb&&!dirty&&!pushing){pull().then(function(r){if(r)cb(snap())}).catch(function(){})}});
   window.MYLIB_SYNC={get:get,
     connect:async function(token){put({token:token.trim()});try{await gh('/user');await findOrCreate();return get()}catch(e){put({});throw e}},
-    disconnect:function(){put({})},
+    disconnect:function(){put({});setLocalKey(null)},
+    state:function(){return {protected:remoteProt||!!localKey(),unlocked:!!localKey(),locked:remoteProt&&!localKey()}},
+    setPlanOpen:function(v){var c=get();c.planOpen=!!v;put(c);if(plan)schedule()},
+    unlock:async function(pw){await remoteDocs().catch(function(){});if(!keysDoc)throw err2('no_keys');var k;try{k=await open_(await derive(pw,b64d(keysDoc.s1),keysDoc.iter),keysDoc.wp)}catch(e){throw err2('bad_password')}setLocalKey(k);return true},
+    recover:async function(rc,pw){await remoteDocs().catch(function(){});if(!keysDoc||!keysDoc.wr)throw err2('no_keys');var k;try{k=await open_(await derive(normRC(rc),b64d(keysDoc.s2),keysDoc.iter),keysDoc.wr)}catch(e){throw err2('bad_code')}
+      setLocalKey(k);var kd=await wrapKeys(k,pw,null);await gh('/gists/'+get().gist,{method:'PATCH',body:JSON.stringify({files:{'keys.json':{content:JSON.stringify(kd)}}})});keysDoc=kd;return true},
+    enable:async function(pw){var k=rnd(32),rc=newRC();var kd=await wrapKeys(k,pw,rc);setLocalKey(k);keysDoc=kd;extraFiles={'keys.json':{content:JSON.stringify(kd)}};Object.keys(docs).forEach(function(x){changed[x]=1});clearTimeout(timer);await push();if(dirty)throw err2('failed');remoteProt=true;return rc},
+    changePassword:async function(pw){var k=localKey();if(!k)throw err2('locked');var kd=await wrapKeys(k,pw,null);await gh('/gists/'+get().gist,{method:'PATCH',body:JSON.stringify({files:{'keys.json':{content:JSON.stringify(kd)}}})});keysDoc=kd;return true},
+    disable:async function(){if(!localKey())throw err2('locked');var d=await remoteDocs();docs=d;setLocalKey(null);
+      await gh('/gists/'+get().gist,{method:'PATCH',body:JSON.stringify({files:{'mylib.json':{content:JSON.stringify({v:1,saved:new Date().toISOString(),docs:d})},'keys.json':{content:'{}'}}})});remoteProt=false;keysDoc=null;return true},
+    resetFromDevice:async function(pw,all){var k=rnd(32),rc=newRC();var kd=await wrapKeys(k,pw,rc);setLocalKey(k);keysDoc=kd;docs=JSON.parse(JSON.stringify(all));
+      var files={'mylib.json':{content:JSON.stringify({v:2,saved:new Date().toISOString(),enc:await encDocs(docs,k)})},'keys.json':{content:JSON.stringify(kd)}};
+      await gh('/gists/'+get().gist,{method:'PATCH',body:JSON.stringify({files:files})});remoteProt=true;return rc},
     planUrl:function(){var c=get();return c.gist&&c.user?'https://gist.githubusercontent.com/'+c.user+'/'+c.gist+'/raw/plan.json':''}};
   if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 })();
