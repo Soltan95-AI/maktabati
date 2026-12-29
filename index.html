@@ -44,6 +44,9 @@ input,select,textarea{font-size:16px;min-height:44px;border:1px solid var(--line
 .chipsTop{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.pill{display:inline-flex;align-items:center;gap:6px;background:var(--sf2);border-radius:16px;padding:4px 12px;font-size:13px;color:var(--ink);font-weight:500}.pill svg{width:14px;height:14px}
 .wrap{max-width:760px;margin:0 auto;padding:16px max(4vw,14px)}
 .view[hidden]{display:none}
+.tabs{grid-template-columns:repeat(6,1fr)!important}.tabs a{font-size:10.5px!important}
+.tjf{display:grid;grid-template-columns:auto 1fr auto;gap:8px;margin:12px 0}.tjf select{width:auto}.tjframe{width:100%;height:max(560px,calc(100vh - 300px));border:1px solid var(--line);border-radius:18px;background:#fff;margin-top:12px}
+.fres{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}.fres img,.fres .cov{width:52px;border-radius:4px}.fres .src{font-size:11px;color:var(--mut)}
 .tabs{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:28px;padding:5px;box-shadow:0 10px 30px rgb(0 0 0/.16);z-index:20}
 .tabs a{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;font-size:11.5px;color:var(--mut);text-decoration:none;min-height:52px;border-radius:22px;transition:background .2s}
 .tabs a{position:relative}.tb{position:absolute;top:2px;inset-inline-end:calc(50% - 22px);min-width:18px;height:18px;border-radius:9px;background:var(--ac);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px}.tb[hidden]{display:none}
@@ -160,6 +163,7 @@ input,select,textarea{font-size:16px;min-height:44px;border:1px solid var(--line
 .qt{border-inline-start:3px solid var(--gold);padding:2px 12px;margin:10px 0}
 </style>
 <section class="view" id="v-knowledge" hidden><div class="wrap" id="knowledge"></div></section>
+<section class="view" id="v-tarjim" hidden><div class="wrap" id="tarjim"></div></section>
 
 <style>
 .hb{display:grid;grid-template-columns:minmax(3.4em,9em) 1fr 3.6em;gap:8px;align-items:center;font-size:14px;margin:5px 0}.hb .bar{height:14px;border-radius:3px}.hb .bar i{border-radius:3px;background:var(--tlk)}.hb b{text-align:end;font-weight:600;white-space:nowrap}
@@ -197,6 +201,7 @@ input,select,textarea{font-size:16px;min-height:44px;border:1px solid var(--line
 <a href="#library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h3v16H4zM9 4h3v16H9z"/><path d="m14.5 5.2 2.9-.8 3.9 15-2.9.8z"/></svg>المكتبة<span class="tb" id="buyN" hidden></span></a>
 <a href="#map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M3 12h18M7 7v5M10 8v4M15 16v5M18 15v6"/></svg>رفوفي</a>
 <a href="#knowledge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="9" r="5"/><path d="M9.5 14.5V17h5v-2.5M10 20h4M12 6.5v2.5l1.5 1"/></svg>المعرفة</a>
+<a href="#tarjim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h9M8.5 3v2M6 5c.5 3 2.5 5.5 5 7M11 5c-.8 3.5-3.4 6.4-7 8"/><path d="m13 21 4-10 4 10M14.5 17.5h5"/></svg>هل تُرجم؟</a>
 <a href="#me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>أنا</a>
 </nav>
 
@@ -267,6 +272,7 @@ const stripIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersectin
   if(el.classList.contains('sb'))el.style.backgroundImage=`${SHADE},url(${u})`;else{el.style.backgroundImage=`url(${u})`;el.textContent='';el.classList.remove('wait')}el.removeAttribute('data-cv')}).catch(()=>{})}},{rootMargin:'350px'});
 new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1){if(n.dataset.cv)stripIO.observe(n);n.querySelectorAll('[data-cv]').forEach(x=>stripIO.observe(x))}}).observe(document.body,{childList:true,subtree:true});
 function cover(b,cls=''){
+  if(!okCv(b)&&typeof b.cvu==='string'&&/^https:\/\//.test(b.cvu))return `<span class="cov ph ${cls}" style="--c:${color(b)}" aria-hidden="true"><span dir="auto">${esc(b.t)}</span><img class="olc" src="${esc(b.cvu)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
   if(okCv(b))return `<img class="cov ${cls}" src="${esc(b.cv)}" alt="" decoding="async">`;
   if(hasSp(b)){const k=stripKey(b),u=stripUrl.get(k),pos=`background-position:${(+b.sp[1])/9*100}% 0`;
     return u?`<span class="cov sp ${cls}" style="background-image:url(${u});${pos}" aria-hidden="true"></span>`:`<span class="cov sp wait ${cls}" data-cv="${k}" style="--c:${color(b)};${pos}" aria-hidden="true"><span dir="auto">${esc(b.t)}</span></span>`}
@@ -393,7 +399,7 @@ let badgeReady=false;
 function checkBadges(){if(!loaded||!badgeReady)return;const e=new Set(settings.earned||[]);const fresh=BADGES.filter(b=>!e.has(b[0])&&b[3]());if(!fresh.length)return;settings.earned=[...e,...fresh.map(b=>b[0])];persist('settings');toast('وسام جديد: '+fresh.map(b=>b[1]).join('، '));confetti()}
 
 /* ---------- routing ---------- */
-const VIEWS=['home','library','map','knowledge','me'],ALIAS={reading:'home',shelves:'map',stats:'me',more:'me'};
+const VIEWS=['home','library','map','knowledge','tarjim','me'],ALIAS={reading:'home',shelves:'map',stats:'me',more:'me'};
 const TITLES={home:'الرئيسية',library:'المكتبة',map:'رفوفي',knowledge:'المعرفة',me:'أنا'};
 let view='home';
 function route(){
@@ -408,7 +414,7 @@ function render(){sessUpdate();
   $('#hsub').textContent=`${books_(books.length)} · قرأت ${fmtN(r)} · أقرأ ${c} · ${fmtN(w)} تنتظر`;
   $('#hpills').innerHTML=`<span class="pill" style="background:var(--tlk);color:var(--on)">⏱ ${weekMin()?mins_(weekMin())+' هذا الأسبوع':'لا جلسات هذا الأسبوع'}</span><span class="pill"><svg viewBox="0 0 14 14"><path d="M7 1c1 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 2 1 2 0-3 0-4 1-6z" fill="#ffb547"/></svg>${st?`تقرأ منذ ${days_(st)} بلا انقطاع`:'ابدأ سلسلتك اليوم'}</span><span class="pill">${(settings.earned||[]).length} أوسمة</span>`;
   skyline();{const n=books.filter(b=>b.buy).length,el=$('#buyN');el.hidden=!n;el.textContent=n}$('#sky').style.display=view==='home'?'none':'';
-  ({home:rHome,library:rLibrary,map:rMap,knowledge:rKnow,me:rMe})[view]();
+  ({home:rHome,library:rLibrary,map:rMap,knowledge:rKnow,tarjim:rTarjim,me:rMe})[view]();
 }
 
 /* ---------- header skyline ---------- */
@@ -861,6 +867,7 @@ function openBook(id,keepScroll){
   <div class="fld"><div class="seg" role="group" aria-label="الحالة">${['w','c','r'].map(s=>`<button data-act="status" data-s="${s}" aria-pressed="${b.s===s}">${ST[s]}</button>`).join('')}</div></div>
   <div class="row nw" style="justify-content:space-between"><div>${[1,2,3,4,5].map(n=>`<button class="starbtn ${n<=(b.r||0)?'on':''}" data-act="rate" data-n="${n}" aria-label="${n} من 5">★</button>`).join('')}</div>${b.s==='c'?`<label class="sm row nw" style="gap:6px">${b.p?'صفحة أو %':'%'} <input type="text" inputmode="decimal" data-act="sheetProg" value="${b.p?(b.pg||0):pctOf(b)+'%'}" style="width:84px"><span class="mut">${pctOf(b)}%</span></label>`:''}</div>
   ${b.s==='c'&&b.hold?`<div class="where"><b>هذا الكتاب مؤجّل</b><p class="sm mut" style="margin:4px 0 8px">لا يظهر في «أقرأ الآن» ولا في قراءة اليوم.</p><button class="btn s p" data-act="unhold">استأنف قراءته</button></div>`:b.s==='c'?whereCard(b):''}
+  <button class="btn s" data-act="tarjimBook" style="margin:10px 0 0">هل تُرجم؟ ابحث في المرصد العربي للترجمة</button>
   <button class="talkbtn" data-act="talk"><i>✦</i><span><b>ناقش الكتاب مع Claude</b><br><span class="sm mut">${(b.ch||[]).length?`تابع نقاشكما (${fmtN((b.ch||[]).length)} رسالة)`:b.s==='c'?'اسأله عمّا قرأت، بلا حرق لما بعد صفحتك':b.s==='r'?'أفكاره، ومراجعتك، وصلته بكتبك الأخرى':'هل يستحق القراءة؟ وما تحتاج قبله؟'}</span></span></button>
   <div class="box"><h3>مراجعتي ${b.rv&&!(edits[b.id]&&edits[b.id].rev!==undefined)?'<span class="tag" style="font-weight:500">من Goodreads</span>':''}</h3><textarea data-f="rev" dir="auto" placeholder="ما رأيك فيه؟ هل تنصح به؟">${esc(b.rev||'')}</textarea>
    ${b.rv&&String(b.rv).replace(/<[^>]+>/g,'').trim()!==(b.rev||'').trim()?`<details style="margin-top:6px"><summary class="sm mut" style="min-height:36px;display:flex;align-items:center">مراجعتك القديمة في Goodreads</summary><p dir="auto" style="white-space:pre-wrap;font-size:15px">${esc(b.rv.replace(/<[^>]+>/g,''))}</p>${!b.rev?`<button class="btn s" data-act="useGr">اعتمدها كمراجعتي</button>`:''}</details>`:''}</div>
@@ -1010,6 +1017,9 @@ async function snap(file){
   if(sheetKind!=='add')openAdd();const out=$('#snapOut');out.innerHTML='<p class="sm mut">أقرأ الصورة…</p>';
   const isbn=await readBarcode(file);
   if(isbn){const hit=books.find(b=>b.isbn&&(b.isbn===isbn||b.isbn.endsWith(isbn.slice(3,12))));if(hit){out.innerHTML=`<p class="sm" style="font-weight:600">هذا الكتاب في مكتبتك:</p><div class="li" data-id="${esc(hit.id)}" data-act="open">${cover(hit)}<div><h3 dir="auto">${esc(hit.t)}</h3><div class="meta">${esc(hit.a)} · ${ST[hit.s]}${owned(hit)?' · في مكتبتك المنزلية':''}</div></div><span></span></div>${owned(hit)?'':`<button class="btn s p" data-act="ownFromSnap" data-id="${esc(hit.id)}">عندي نسخة منه، أضفه إلى مكتبتي المنزلية</button>`}`;return}}
+  if(isbn){out.innerHTML=`<p class="sm mut">قرأت الباركود ${esc(isbn)}، نبحث عن الكتاب…</p>`;const f=await lookupIsbn(isbn);
+    if(f){$('#manual').open=true;$('#nT').value=f.title;$('#nA').value=f.author||'';$('#nPub').value=f.publisher||'';$('#nIsbn').value=isbn;if(f.year)$('#nY').value=f.year;found=[f];
+      out.innerHTML=`<p class="sm" style="font-weight:600">وجدناه (${esc(f.src)}):</p>`+foundHTML(found);return}}
   if(!AI){out.innerHTML=isbn?`<p class="sm">قرأت الرقم ${esc(isbn)}، وليس في مكتبتك. أكمل التفاصيل في الأسفل.</p>`:'<p class="sm mut">لم أقرأ باركودًا في الصورة. صوّره عن قرب وبإضاءة جيدة، أو أدخل الكتاب يدويًا.</p>';$('#manual').open=true;if(isbn)$('#nIsbn').value=isbn;return}
   out.innerHTML=`<p class="sm mut">${isbn?'قرأت الباركود '+esc(isbn)+'، و':''}Claude يقرأ الغلاف…</p>`;
   try{const r=await AI.json(`This is a photo of a book (front cover, back cover or spine), taken by a reader adding it to their library.${isbn?' Its barcode reads ISBN '+isbn+'.':''} Read what is printed and identify the book. Reply with only a JSON object: {"title": string, "author": string (as printed; Arabic script for Arabic books), "author_en": string|null, "publisher": string|null (as printed), "isbn": string|null (digits only), "year": number|null, "lang": "ar"|"en"|other code, "is_front_cover": boolean, "confidence": "high"|"medium"|"low"}. If you cannot read a title, set title to "".`,{images:[file],modelTier:'default'});
@@ -1022,9 +1032,9 @@ async function snap(file){
   }catch(e){out.innerHTML=`<p class="sm mut">${e.code==='not_granted'?'لم يُسمح لـClaude في هذا التطبيق.':e.code==='images_unavailable'?'قراءة الصور غير متاحة هنا.':'تعذّرت قراءة الصورة الآن.'} أدخل الكتاب يدويًا.</p>`;$('#manual').open=true;if(isbn)$('#nIsbn').value=isbn}
 }
 function openAdd(q=''){
-  openSheet(`<h2>أضف كتابًا</h2><p class="sm mut" style="margin:4px 0 10px">نبحث في مكتبتك أولًا، ثم يبحث عنه Claude، أو أدخله بنفسك.</p>
+  openSheet(`<h2>أضف كتابًا</h2><p class="sm mut" style="margin:4px 0 10px">نبحث في مكتبتك أولًا، ثم في Google Books وOpen Library، أو أدخله بنفسك.</p>
   <label class="btn a" style="width:100%;cursor:pointer;margin-bottom:10px">صوّر الكتاب: الغلاف أو الباركود<input type="file" accept="image/*" capture="environment" data-act="snap" hidden></label><div id="snapOut"></div>
-  <div class="row nw"><input id="addQ" type="search" placeholder="العنوان أو المؤلف أو ISBN" value="${esc(q)}" dir="auto"><button class="btn p" data-act="findBook" ${AI?'':'hidden'}>ابحث</button></div>
+  <div class="row nw"><input id="addQ" type="search" placeholder="العنوان أو المؤلف أو ISBN" value="${esc(q)}" dir="auto"><button class="btn p" data-act="findBook">ابحث</button></div>
   <div id="addMine"></div><div id="addFound"></div>
   <details class="fld" id="manual" ${AI?'':'open'}><summary style="min-height:44px;display:flex;align-items:center;font-weight:600">أضفه يدويًا</summary>
    <div class="fld"><label for="nT">العنوان</label><input id="nT" dir="auto" value="${esc(q)}"></div><div class="fld"><label for="nA">المؤلف</label><input id="nA" dir="auto"></div>
@@ -1037,15 +1047,48 @@ function openAdd(q=''){
 function addMine(){const q=($('#addQ').value||'').trim().toLowerCase(),el=$('#addMine');if(q.length<2){el.innerHTML='';return}
   const a=books.filter(b=>(b.t+' '+b.a+' '+(b.ae||'')+' '+(b.te||'')).toLowerCase().includes(q)).slice(0,4);
   el.innerHTML=a.length?`<p class="sm" style="margin:12px 0 0;font-weight:600">موجود في مكتبتك</p>`+a.map(b=>`<div class="li" data-id="${esc(b.id)}" data-act="open">${cover(b)}<div><h3 dir="auto">${esc(b.t)}</h3><div class="meta" dir="auto">${esc(b.a)}</div></div><span class="tag">${ST[b.s]}</span></div>`).join(''):''}
+const TJ={q:'',f:''};
+const TJF=[['','الكل'],['title','العنوان'],['field_book_original_author','المؤلف'],['translator','اسم المترجم'],['publisher','الناشر'],['category','التصنيف'],['field_book_summary','محتوى الكتاب']];
+const tjUrl=(q,f)=>'https://aotalecso.org/search?search_api_fulltext='+encodeURIComponent('"'+q+'"')+(f?'&searched_field%5B%5D='+f:'')+'&page=1';
+function openTarjim(q,f){TJ.q=q||'';TJ.f=f||'';if(view==='tarjim')rTarjim();else location.hash='#tarjim';$('#ov').hidden||closeSheet()}
+function rTarjim(){const pend=books.filter(b=>b.s!=='r'&&!ARAB.test(b.t)).sort((a,b)=>(b.da||'').localeCompare(a.da||'')).slice(0,8);
+  $('#tarjim').innerHTML=`<div class="sec" style="margin-top:4px"><h2>هل تُرجم؟</h2></div>
+  <p class="sm mut" style="margin:0">ابحث في ببليوغرافية الكتب المترجمة إلى العربية من <b>المرصد العربي للترجمة</b> (المنظمة العربية للتربية والثقافة والعلوم)، بالعنوان أو المؤلف أو اسم المترجم أو الناشر.</p>
+  <div class="tjf"><select id="tjF" aria-label="ابحث في">${TJF.map(([v,l])=>`<option value="${v}" ${TJ.f===v?'selected':''}>${l}</option>`).join('')}</select><input id="tjQ" type="search" dir="auto" value="${esc(TJ.q)}" placeholder="عنوان الكتاب أو اسم المؤلف…" aria-label="كلمات البحث"><button class="btn p" data-act="tjGo">ابحث</button></div>
+  ${pend.length&&!TJ.q?`<p class="sm" style="margin:4px 0 6px;font-weight:600">من كتبك غير العربية</p><div class="row">${pend.map(b=>`<button class="chip" data-act="tjBook" data-id="${esc(b.id)}" dir="auto">${esc(b.t.split(':')[0].slice(0,40))}</button>`).join('')}</div>`:''}
+  ${TJ.q?`<iframe class="tjframe" src="${esc(tjUrl(TJ.q,TJ.f))}" title="نتائج المرصد العربي للترجمة" referrerpolicy="no-referrer" loading="lazy"></iframe>
+   <div class="row" style="margin-top:8px"><a class="btn s" href="${esc(tjUrl(TJ.q,TJ.f))}" target="_blank" rel="noopener">افتح النتائج في موقع المرصد</a><span class="sm mut">النتائج من موقع المرصد نفسه.</span></div>`
+   :`<div class="empty" style="margin-top:14px">اكتب عنوانًا أو اسمًا، أو اختر كتابًا من كتبك، لتعرف إن كانت له ترجمة عربية ومن ترجمه ومن نشره.</div>`}`;
+  const q=$('#tjQ');if(q)q.onkeydown=e=>{if(e.key==='Enter')$('[data-act=tjGo]').click()}}
+const gbItem=v=>{const i=v.volumeInfo||{},ids=i.industryIdentifiers||[],isb=(ids.find(x=>x.type==='ISBN_13')||ids.find(x=>x.type==='ISBN_10')||{}).identifier||'';
+  return {title:[i.title,i.subtitle].filter(Boolean).join(': '),author:(i.authors||[]).join('، '),year:parseInt(i.publishedDate)||null,pages:i.pageCount||null,publisher:i.publisher||'',isbn:isb,cvu:((i.imageLinks||{}).thumbnail||'').replace(/^http:/,'https:').replace('&edge=curl',''),lang:i.language||'',src:'Google Books'}};
+async function srcGoogle(q){const isb=q.replace(/[^0-9Xx]/g,'');const qq=isb.length>=10&&isb.length===q.replace(/[\s-]/g,'').length?'isbn:'+isb:q;
+  const r=await fetch('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(qq)+'&maxResults=8&printType=books');if(!r.ok)throw 0;return ((await r.json()).items||[]).map(gbItem)}
+async function srcOpenLib(q){const isb=q.replace(/[^0-9Xx]/g,'');const p=isb.length>=10&&isb.length===q.replace(/[\s-]/g,'').length?'isbn='+isb:'q='+encodeURIComponent(q);
+  const r=await fetch('https://openlibrary.org/search.json?'+p+'&limit=6&fields=title,author_name,first_publish_year,number_of_pages_median,isbn,publisher,cover_i,language');if(!r.ok)throw 0;
+  return ((await r.json()).docs||[]).map(d=>({title:d.title,author:(d.author_name||[]).join('، '),year:d.first_publish_year||null,pages:d.number_of_pages_median||null,publisher:(d.publisher||[])[0]||'',isbn:(d.isbn||[]).find(x=>x.length===13)||(d.isbn||[])[0]||'',cvu:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`:'',src:'Open Library'}))}
+async function srcArchive(q){const r=await fetch('https://archive.org/advancedsearch.php?q='+encodeURIComponent('title:('+q+') AND mediatype:texts')+'&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=year&rows=5&output=json');if(!r.ok)throw 0;
+  return (((await r.json()).response||{}).docs||[]).map(d=>({title:String(d.title||''),author:[].concat(d.creator||[]).join('، '),year:parseInt(d.year)||null,pages:null,publisher:'',isbn:'',cvu:`https://archive.org/services/img/${d.identifier}`,src:'Internet Archive'}))}
+async function arAuthor(name){try{const a=await (await fetch('https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&type=item&limit=1&language=en&search='+encodeURIComponent(name))).json();const id=((a.search||[])[0]||{}).id;if(!id)return '';
+  const e=await (await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=labels&languages=ar&ids='+id)).json();return ((((e.entities||{})[id]||{}).labels||{}).ar||{}).value||''}catch(e){return ''}}
+async function searchBooks(q){const out=[],seen=new Set();const add=a=>{for(const f of a){if(!f.title)continue;const k=NRM(f.title.split(':')[0])+'|'+NRM(f.author).slice(0,12);if(seen.has(k))continue;seen.add(k);out.push(f)}};
+  const [g,o]=await Promise.allSettled([srcGoogle(q),srcOpenLib(q)]);if(g.status==='fulfilled')add(g.value);if(o.status==='fulfilled')add(o.value);
+  if(out.length<2){try{add(await srcArchive(q))}catch(e){}}return out.slice(0,10)}
+function foundHTML(list,label){return list.map((f,i)=>`<div class="fres">${f.cvu?`<img src="${esc(f.cvu)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'cov ph'}))">`:'<span class="cov ph"></span>'}<div><h3 dir="auto" style="font-size:15px">${esc(f.title)}</h3><p class="sm mut" dir="auto" style="margin:2px 0 0">${esc(f.author||'')}${f.year?' · '+esc(f.year):''}${f.pages?' · '+esc(f.pages)+' صفحة':''}${f.publisher?' · '+esc(f.publisher):''}</p><span class="src">${esc(f.src||label||'')}</span><br><button class="btn s p" data-act="addFound" data-i="${i}" style="margin-top:6px">أضف هذا</button></div></div>`).join('')}
 async function findBook(){
-  const q=($('#addQ').value||'').trim(),el=$('#addFound');if(!q||!AI)return;el.innerHTML='<p class="sm mut">Claude يبحث…</p>';
+  const q=($('#addQ').value||'').trim(),el=$('#addFound');if(!q)return;el.innerHTML='<p class="sm mut">نبحث في Google Books وOpen Library…</p>';
+  const tj=`<button class="btn s" data-act="tjFromAdd" style="margin-top:12px">هل تُرجم؟ ابحث عن «${esc(q.slice(0,40))}» في المرصد العربي للترجمة</button>`;
+  try{found=await searchBooks(q)}catch(e){found=[]}
+  if(found.length){el.innerHTML=`<p class="sm" style="margin:12px 0 0;font-weight:600">وجدنا ${books_(found.length)}</p>`+foundHTML(found)+tj+(AI?`<button class="btn s" data-act="findAI" style="margin:12px 8px 0 0">لم تجده؟ اسأل Claude</button>`:'');return}
+  if(AI)return findAI(q,tj);
+  el.innerHTML='<p class="sm mut">لم نجده في قواعد البيانات المفتوحة. أضفه يدويًا في الأسفل.</p>'+tj;$('#manual').open=true}
+async function findAI(q,tj){const el=$('#addFound');q=q||($('#addQ').value||'').trim();tj=tj||'';el.innerHTML='<p class="sm mut">Claude يبحث…</p>';
   try{const r=await AI.json(`A reader wants to add a book to their library. Their search: "${q}". Identify up to 4 real published books that best match. Reply with only a JSON array of objects: {"title": string (in the language of the edition the reader most likely means; Arabic title for Arabic searches), "author": string (Arabic script for Arabic books, including translated ones), "author_en": string (Latin spelling), "year": number|null (first published), "pages": number|null, "lang": "ar"|"en"|other code, "about": string (one sentence)}. If nothing real matches, reply [].`,{modelTier:'default'});
-    found=Array.isArray(r)?r.filter(x=>x&&x.title).slice(0,4):[];
-    el.innerHTML=found.length?`<p class="sm" style="margin:12px 0 4px;font-weight:600">وجده Claude</p>`+found.map((f,i)=>`<div class="item"><h3 dir="auto">${esc(f.title)}</h3><p class="sm mut" dir="auto" style="margin:2px 0 0">${esc(f.author||'')}${f.year?' · '+esc(f.year):''}${f.pages?' · '+esc(f.pages)+' صفحة':''}</p>${f.about?`<p class="sm" dir="auto">${esc(f.about)}</p>`:''}<button class="btn s p" data-act="addFound" data-i="${i}" style="margin-top:8px">أضف هذا</button></div>`).join('')+`<p class="sm mut">يجيب Claude مما يعرفه ولا يتصفّح الإنترنت من هنا، فتحقّق من التفاصيل. سنجلب الغلاف لاحقًا.</p>`
-      :'<p class="sm mut">لم يجده Claude، أضفه يدويًا في الأسفل.</p>';
+    found=(Array.isArray(r)?r.filter(x=>x&&x.title).slice(0,4):[]).map(f=>({...f,src:'Claude'}));
+    el.innerHTML=found.length?`<p class="sm" style="margin:12px 0 0;font-weight:600">وجده Claude</p>`+foundHTML(found)+`<p class="sm mut">يجيب Claude مما يعرفه، فتحقّق من التفاصيل.</p>`+tj:'<p class="sm mut">لم يجده Claude، أضفه يدويًا في الأسفل.</p>'+tj;
     if(!found.length)$('#manual').open=true}
-  catch(e){el.innerHTML=`<p class="sm mut">${e.code==='not_granted'?'لم يُسمح لـClaude في هذا التطبيق':'تعذّر البحث الآن'}، أضفه يدويًا في الأسفل.</p>`;$('#manual').open=true}
-}
+  catch(e){el.innerHTML='<p class="sm mut">تعذّر البحث الآن، أضفه يدويًا في الأسفل.</p>'+tj;$('#manual').open=true}}
+async function lookupIsbn(isbn){try{const a=await searchBooks(isbn);return a[0]||null}catch(e){return null}}
 async function addRecord(rec){
   const id=uid('m');let s=$('#nS').value;if(s==='buy'){rec.buy=1;s='w'}if(s==='own'){rec.sh=[...(rec.sh||[]),'shelf'];s='w'}if(pendingCv&&!rec.cv)rec.cv=pendingCv;pendingCv=null;rec.s=s;rec.da=today();if(s==='c')rec.st=today();if(s==='r')rec.dr=today();
   setBook(id,rec);
@@ -1114,7 +1157,13 @@ document.addEventListener('click',e=>{
     case'more':lib.n+=120;rLibList();break;
     case'addBook':openAdd(t.dataset.q||'');break;
     case'findBook':findBook();break;
-    case'addFound':{const f=found[+t.dataset.i];if(f)addRecord({t:String(f.title),a:String(f.author||f.author_en||'غير معروف'),...(f.author_en&&f.author_en!==f.author?{ae:String(f.author_en)}:{}),...(+f.pages?{p:+f.pages}:{}),...(+f.year?{y:+f.year}:{})});break}
+    case'addFound':{const f=found[+t.dataset.i];if(!f)break;const rec={t:String(f.title),a:String(f.author||f.author_en||'غير معروف'),...(f.author_en&&f.author_en!==f.author?{ae:String(f.author_en)}:{}),...(+f.pages?{p:+f.pages}:{}),...(+f.year?{y:+f.year}:{}),...(f.publisher?{pub:String(f.publisher)}:{}),...(f.isbn?{isbn:String(f.isbn).replace(/[^0-9Xx]/g,'')}:{}),...(f.cvu?{cvu:String(f.cvu)}:{})};
+      if(ARAB.test(rec.t)&&rec.a&&!ARAB.test(rec.a))arAuthor(rec.a.split('،')[0]).then(ar=>{if(ar){rec.ae=rec.a;rec.a=ar}addRecord(rec)});else addRecord(rec);break}
+    case'findAI':findAI();break;
+    case'tjFromAdd':openTarjim(($('#addQ').value||'').trim(),'');break;
+    case'tjGo':{TJ.q=($('#tjQ').value||'').trim();TJ.f=$('#tjF').value;rTarjim();break}
+    case'tjBook':{const b=byId.get(t.dataset.id);if(b){TJ.q=b.t.split(':')[0].trim();TJ.f='title';rTarjim()}break}
+    case'tarjimBook':{const b=byId.get(sheetId);if(b)openTarjim(ARAB.test(b.t)?b.t.split(':')[0].trim():(b.t.split(':')[0].trim()),'title');break}
     case'addManual':{const tt=$('#nT').value.trim();if(!tt){$('#nT').focus();return}const rec={t:tt,a:$('#nA').value.trim()||'غير معروف'};const p=parseInt($('#nP').value),y=parseInt($('#nY').value),pb=$('#nPub').value.trim(),isb=$('#nIsbn').value.replace(/[^0-9Xx]/g,'');if(p)rec.p=p;if(y)rec.y=y;if(pb)rec.pub=pb;if(isb)rec.isbn=isb;addRecord(rec);break}
     /* map */
     case'addRoom':{const name=prompt2('اسم الغرفة','المجلس');break}
