@@ -154,6 +154,7 @@ input,select,textarea{font-size:16px;min-height:44px;border:1px solid var(--line
 .where{border:1px dashed var(--line);border-radius:18px;padding:12px 14px;margin:12px 0;background:var(--sf)}.where blockquote{margin:8px 0 0;font-size:14.5px;color:var(--mut)}
 .focusl .li{cursor:pointer}.focusl .tick{width:28px;height:28px;border-radius:14px;border:2px solid var(--line);flex:none;display:grid;place-items:center;margin-inline-start:auto}.focusl .li[aria-pressed=true] .tick{background:var(--tlk);border-color:transparent;color:var(--on)}
 .heldrow{display:flex;gap:8px;overflow-x:auto;padding:8px 0}.heldrow .cov{width:52px;opacity:.75}
+.pickl{display:grid;gap:2px;margin-top:6px}.pickr{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 2px;font:inherit;color:inherit;cursor:pointer}.pickr .cov{width:34px;flex:none}.pickr b{font-weight:600;font-size:14.5px}.pickr .pk{margin-inline-start:auto;font-size:20px;color:var(--tlk)}.pickr[aria-pressed=true] .pk{color:var(--mut)}
 .cov.ph{position:relative}.cov .olc{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .welcome{background:var(--sf);border:1px solid var(--line);border-radius:24px;padding:20px;margin:6px 0 16px}.welcome h2{font-size:28px}.welcome .opts{display:grid;gap:10px;margin-top:14px}.welcome .opt{display:flex;align-items:center;gap:12px;text-align:start;border:1px solid var(--line);background:var(--bg);border-radius:18px;padding:12px 14px;font:inherit;color:inherit;cursor:pointer;width:100%}.welcome .opt i{font-style:normal;font-size:22px;width:44px;height:44px;border-radius:22px;background:var(--tlk);color:var(--on);display:grid;place-items:center;flex:none}
 .mapg{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin:12px 0}.mapg label{font-weight:600;font-size:14px}
@@ -618,6 +619,11 @@ function listCards(){const ls=settings.lists||[];if(!ls.length)return '';return 
    <div class="row" style="justify-content:space-between"><b dir="auto" style="font-size:17px">${esc(L.name)}</b><span class="sm" style="font-weight:700;color:var(--tlk)">${p.n} / ${p.t}</span></div>
    <div class="bar" style="margin:8px 0 10px;height:10px"><i style="width:${p.pc}%;background:var(--tlk)"></i></div>
    <div class="row nw" style="gap:6px;overflow:hidden">${next.slice(0,6).map(it=>{const b=itemBook(it);return `<span style="width:40px;flex:none">${b?cover(b):`<span class="cov ph" style="--c:#8a5d3b"><span dir="auto">${esc(it.t)}</span></span>`}</span>`}).join('')}</div><div class="sm mut" style="margin-top:8px">${L.due?'الموعد: '+fmtD(L.due)+' · ':''}اضغط لفتح القائمة</div></button>`}).join('')}
+let lsSel=new Set();
+function pickHTML(q,inList){q=NRM(q||'');if(q.length<2)return '';const L=inList?(settings.lists||[]).find(x=>x.id===listId):null,have=new Set(L?L.items.map(it=>it.bid).filter(Boolean):[...lsSel]);
+  const hits=books.filter(b=>NRM(b.t).includes(q)||NRM(b.a).includes(q)||NRM(b.ae||'').includes(q)).slice(0,12);
+  return hits.map(b=>`<button class="pickr" data-act="pickBook" data-id="${esc(b.id)}" data-in="${inList?1:''}" aria-pressed="${have.has(b.id)}">${cover(b)}<span><b dir="auto">${esc(b.t)}</b><br><span class="sm mut" dir="auto">${esc(b.a)} · ${({r:'قرأته',c:'أقرؤه',w:'لم أقرأه'})[b.s]||''}</span></span><span class="pk">${have.has(b.id)?'✓':'＋'}</span></button>`).join('')||'<p class="sm mut">لا كتاب بهذا الاسم في مكتبتك.</p>'}
+function bindPick(inList){const i=$('#lsPick');if(!i)return;i.oninput=()=>{$('#lsRes').innerHTML=pickHTML(i.value,inList)}}
 function openList(id,keep){const L=(settings.lists||[]).find(x=>x.id===id);if(!L)return;const y=keep?$('#sheet').scrollTop:0;listId=id;const p=listProg(L),f=listFilter;
   const rows=L.items.map((it,i)=>({it,i,st:itemState(it),b:itemBook(it)})).filter(x=>f==='all'||(f==='left'?x.st!=='done':f==='done'?x.st==='done':x.st==='reading'));
   let pace='';if(L.due&&p.n<p.t){const d=Math.max(1,dayNum(L.due)-dayNum(today()));const m=Math.max(1,d/30.4);pace=`تحتاج نحو ${books_(Math.ceil((p.t-p.n)/m))} شهريًا لتنهيها في موعدها.`}
@@ -634,11 +640,12 @@ function openList(id,keep){const L=(settings.lists||[]).find(x=>x.id===id);if(!L
      <div><span class="tag ${st==='done'?'st-r':st==='reading'?'st-c':''}">${SL[st]}</span></div></div>
     ${st==='none'?`<button class="btn s" data-act="listAddLib" data-i="${i}">+ أضفه</button>`:''}
     <button class="x" data-act="listChk" data-i="${i}" aria-label="علّمه كمنجز" style="font-size:20px;color:${st==='done'?'var(--tlk)':'var(--line)'}">${st==='done'?'✔':'○'}</button></div>`).join('')||'<div class="empty">لا كتب هنا.</div>'}
-  <div class="row nw" style="margin-top:12px"><input id="liIn" placeholder="أضف كتابًا: العنوان - المؤلف" dir="auto"><button class="btn" data-act="listAddItem">أضف</button></div>
+  <div class="fld" style="margin-top:6px"><label for="lsPick">أضف من مكتبتك</label><input id="lsPick" type="search" dir="auto" placeholder="اكتب عنوانًا أو اسم مؤلف…" autocomplete="off"><div id="lsRes" class="pickl"></div></div>
+  <div class="row nw" style="margin-top:8px"><input id="liIn" placeholder="أو اكتب: العنوان - المؤلف" dir="auto"><button class="btn" data-act="listAddItem">أضف</button></div>
   <div class="row" style="margin-top:14px">${L.items.some(it=>itemState(it)==='none')?`<button class="btn" data-act="listAddAll">أضف غير الموجود إلى «أريد قراءته»</button>`:''}<button class="btn" data-act="listShare">شارك القائمة</button>
    <button class="btn" data-act="listDel">احذف القائمة</button><button class="btn p" data-act="close" style="margin-inline-start:auto">تم</button></div>
   <p class="sm mut" style="margin:10px 0 0">يُحتسب الكتاب منجزًا إذا علّمته ✔ أو كان «قرأته» في مكتبتك. اضغط الغلاف لفتح صفحة الكتاب.</p>`,'list');
-  if(keep)$('#sheet').scrollTop=y}
+  bindPick(true);if(keep)$('#sheet').scrollTop=y}
 let listId=null,listFilter='all';
 function saveLists(){titleIdx=null;setSettings()}
 function challengeCards(){const cs=allChallenges();return `<div class="sec"><h2>تحدّياتي</h2><button class="btn s" data-act="newCh">+ تحدٍّ</button></div><div class="card sky2">${cs.map(c=>{const n=chProgress(c),pc=Math.min(100,Math.round(n/c.target*100));
@@ -663,11 +670,12 @@ function openChallenge(){
   <div class="fld"><label for="chN">الهدف</label><input id="chN" type="number" inputmode="numeric" value="${/m/.test(chPer)?4:12}" min="1"></div>
   <div class="fld"><label for="chName">الاسم (اختياري)</label><input id="chName" placeholder="مثلًا: 12 رواية عربية" dir="auto"></div>
   <div class="row"><button class="btn" data-act="close">إلغاء</button><button class="btn p" data-act="saveCh" style="margin-inline-start:auto">ابدأ التحدّي</button></div>
-  <div class="sec"><h2>قائمة كتب مستهدفة</h2></div><p class="sm mut" style="margin-top:-6px">الصق قائمتك، كتابًا في كل سطر بصيغة «العنوان - المؤلف»، وضع ✅ بجانب ما أنهيته. سأطابقها مع مكتبتك تلقائيًا.</p>
+  <div class="sec"><h2>قائمة كتب مستهدفة</h2></div><p class="sm mut" style="margin-top:-6px">اختر كتبها من مكتبتك بالبحث، أو الصق قائمة جاهزة، كتابًا في كل سطر بصيغة «العنوان - المؤلف». أطابقها مع مكتبتك تلقائيًا، والكتاب المقروء يُحتسب منجزًا.</p>
   <div class="fld"><label for="lsName">اسم القائمة</label><input id="lsName" placeholder="مثلًا: روايات نجيب محفوظ" dir="auto"></div>
   <div class="fld"><label for="lsTxt">الكتب</label><textarea id="lsTxt" dir="auto" style="min-height:140px" placeholder="1. بين القصرين - نجيب محفوظ&#10;2. معذبو الأرض - فرانز فانون ✅"></textarea></div>
+  <div class="fld" style="margin-top:6px"><label for="lsPick">أو ابحث في مكتبتك وأضف بلمسة</label><input id="lsPick" type="search" dir="auto" placeholder="اكتب عنوانًا أو اسم مؤلف…" autocomplete="off"><div id="lsRes" class="pickl"></div></div>
   <div class="row"><label class="sm mut row nw" style="gap:6px">الموعد النهائي (اختياري) <input id="lsDue" type="date" style="width:auto;min-height:38px;padding:4px 8px"></label><button class="btn p" data-act="saveList" style="margin-inline-start:auto">أنشئ القائمة</button></div>
-  ${(settings.challenges||[]).length?`<div class="sec"><h3>تحدّياتك</h3></div>${settings.challenges.map(c=>`<div class="row nw" style="justify-content:space-between;padding:6px 0"><span dir="auto">${esc(c.name)} <span class="mut sm">(${c.per==='m'?MONTHS[+c.ym.slice(5)-1]+' '+c.ym.slice(0,4):(c.y||YEAR)})</span></span><button class="x" data-act="delCh" data-cid="${esc(c.id)}" aria-label="احذف التحدّي">✕</button></div>`).join('')}`:''}`,'ch')}
+  ${(settings.challenges||[]).length?`<div class="sec"><h3>تحدّياتك</h3></div>${settings.challenges.map(c=>`<div class="row nw" style="justify-content:space-between;padding:6px 0"><span dir="auto">${esc(c.name)} <span class="mut sm">(${c.per==='m'?MONTHS[+c.ym.slice(5)-1]+' '+c.ym.slice(0,4):(c.y||YEAR)})</span></span><button class="x" data-act="delCh" data-cid="${esc(c.id)}" aria-label="احذف التحدّي">✕</button></div>`).join('')}`:''}`,'ch');lsSel=new Set();bindPick(false)}
 function spin(){
   const mood=$('#spinMood').value;
   let pool=books.filter(b=>b.s==='w');
@@ -1182,6 +1190,12 @@ document.addEventListener('click',e=>{
     case'saveCh':{const k=$('#chKind').value,n=Math.max(1,parseInt($('#chN').value)||1),[kind,val]=k.includes(':')?[k.split(':')[0],k.slice(k.indexOf(':')+1)]:[k,''];
       const lbl=$('#chKind').selectedOptions[0].textContent.replace(/^وسم |^مشروع: /,'').replace(/[«»]/g,'');settings.challenges=[...(settings.challenges||[]),{id:uid('h'),y:chPer==='ny'?+YEAR+1:+YEAR,...(chPer==='m'?{per:'m',ym:ymNow()}:chPer==='nm'?{per:'m',ym:nextYm(),y:+nextYm().slice(0,4)}:{}),kind,val,target:n,name:($('#chName').value.trim()||(kind==='pages'?pages_(n):kind==='all'?books_(n):`${fmtN(n)} ${lbl}`))+(!$('#chName').value.trim()?(chPer==='m'?' في '+MONTHS[new Date().getMonth()]:chPer==='nm'?' في '+MONTHS[+nextYm().slice(5)-1]:chPer==='ny'?' في '+(+YEAR+1):''):'')}];setSettings();closeSheet();toast('بدأ التحدّي!');break}
     case'delUp':settings.challenges=(settings.challenges||[]).filter(c=>c.id!==t.dataset.cid);setSettings();render();break;
+    case'pickBook':{const b=byId.get(t.dataset.id);if(!b)break;const q=$('#lsPick').value;
+      if(t.dataset.in){const L=(settings.lists||[]).find(x=>x.id===listId);if(!L)break;if(L.items.some(it=>it.bid===b.id)){toast('في القائمة أصلًا');break}
+        L.items.push({t:b.t,a:b.a,bid:b.id});setSettings();openList(listId,true);const i=$('#lsPick');i.value=q;$('#lsRes').innerHTML=pickHTML(q,true);toast('أُضيف إلى القائمة')}
+      else{const ta=$('#lsTxt'),line=`${b.t} - ${b.a}`;let lines=ta.value.split('\n').filter(l=>l.trim());
+        if(lsSel.has(b.id)){lsSel.delete(b.id);lines=lines.filter(l=>l.trim()!==line)}else{lsSel.add(b.id);lines.push(line)}
+        ta.value=lines.join('\n');$('#lsRes').innerHTML=pickHTML(q,false)}break}
     case'delCh':settings.challenges=(settings.challenges||[]).filter(c=>c.id!==t.dataset.cid);setSettings();openChallenge();break;
     case'grSynced':{const b=byId.get(id);setBook(id,{gs:grSig(b)});rMe();break}
     case'spinKeep':if(spinPick&&!settings.queue.includes(spinPick)){settings.queue.push(spinPick);setSettings();toast('أُضيف إلى «التالي»')}spinPick=null;rHome();break;
